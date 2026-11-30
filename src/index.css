@@ -1,0 +1,54 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-crema-50 text-cafe-800 font-sans antialiased;
+  }
+}
+
+@layer components {
+  .tarjeta {
+    @apply bg-white rounded-2xl shadow-suave border border-beige-100;
+  }
+  .btn-primario {
+    @apply bg-cafe-600 text-white font-medium rounded-xl px-4 py-3
+           transition-all active:scale-95 hover:bg-cafe-700
+           disabled:opacity-50 disabled:active:scale-100
+           flex items-center justify-center gap-2;
+  }
+  .btn-secundario {
+    @apply bg-beige-100 text-cafe-700 font-medium rounded-xl px-4 py-3
+           transition-all active:scale-95 hover:bg-beige-200
+           flex items-center justify-center gap-2;
+  }
+  .btn-fantasma {
+    @apply text-cafe-600 font-medium rounded-xl px-3 py-2
+           transition-all active:scale-95 hover:bg-beige-100
+           flex items-center justify-center gap-2;
+  }
+  .input {
+    @apply w-full bg-crema-50 border border-beige-200 rounded-xl px-4 py-3
+           text-cafe-800 placeholder-cafe-400
+           focus:outline-none focus:ring-2 focus:ring-cafe-400 focus:border-transparent
+           transition-all;
+  }
+  .label {
+    @apply block text-sm font-medium text-cafe-600 mb-1.5;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+}
+
+/* Scrollbar oculto para estilo móvil */
+::-webkit-scrollbar {
+  width: 0px;
+  background: transparent;
+}

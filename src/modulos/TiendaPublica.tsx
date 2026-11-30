@@ -1,0 +1,286 @@
+import { useEffect, useState, useCallback } from 'react';
+import { Croissant, Search, ShoppingBag, Wheat, X, Plus, Minus, MapPin, Clock, Phone } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { formatoMoneda } from '@/lib/formato';
+import type { ProductoConCategoria, Categoria, CarritoItem } from '@/lib/tipos';
+import { Cargando, Vacio } from '@/components/Estados';
+
+type Props = {
+  onVolverAdmin: () => void;
+};
+
+export default function TiendaPublica({ onVolverAdmin }: Props) {
+  const [productos, setProductos] = useState<ProductoConCategoria[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [categoriaActiva, setCategoriaActiva] = useState<string>('todos');
+  const [busqueda, setBusqueda] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [carrito, setCarrito] = useState<CarritoItem[]>([]);
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    const { data: prods } = await supabase
+      .from('productos')
+      .select('*, categorias(nombre)')
+      .order('nombre');
+    const { data: cats } = await supabase.from('categorias').select('*').order('nombre');
+    setProductos((prods as ProductoConCategoria[]) ?? []);
+    setCategorias((cats as Categoria[]) ?? []);
+    setCargando(false);
+  }, []);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const filtrados = productos.filter((p) => {
+    const matchCat = categoriaActiva === 'todos' || p.categoria_id === categoriaActiva;
+    const matchBusqueda = p.nombre.toLowerCase().includes(busqueda.toLowerCase());
+    return matchCat && matchBusqueda;
+  });
+
+  function agregarAlCarrito(p: ProductoConCategoria) {
+    setCarrito((prev) => {
+      const existente = prev.find((i) => i.producto.id === p.id);
+      if (existente) {
+        return prev.map((i) =>
+          i.producto.id === p.id ? { ...i, cantidad: i.cantidad + 1 } : i
+        );
+      }
+      return [...prev, { producto: p, cantidad: 1 }];
+    });
+  }
+
+  function cambiarCantidad(productoId: string, delta: number) {
+    setCarrito((prev) =>
+      prev
+        .map((i) =>
+          i.producto.id === productoId ? { ...i, cantidad: i.cantidad + delta } : i
+        )
+        .filter((i) => i.cantidad > 0)
+    );
+  }
+
+  const totalCarrito = carrito.reduce((s, i) => s + i.producto.precio * i.cantidad, 0);
+  const totalArticulos = carrito.reduce((s, i) => s + i.cantidad, 0);
+
+  if (cargando) return <Cargando mensaje="Cargando catálogo..." />;
+
+  return (
+    <div className="min-h-screen bg-crema-50">
+      {/* Encabezado */}
+      <header className="bg-gradient-to-br from-cafe-700 to-cafe-800 text-crema-50 sticky top-0 z-30 shadow-media">
+        <div className="max-w-md mx-auto px-4 pt-4 pb-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-crema-50 flex items-center justify-center shadow-md">
+                <Croissant size={22} className="text-cafe-700" />
+              </div>
+              <div>
+                <h1 className="font-serif text-xl leading-tight">Panadería</h1>
+                <p className="text-crema-100/70 text-[11px]">Catálogo de productos</p>
+              </div>
+            </div>
+            <button
+              onClick={onVolverAdmin}
+              className="text-[11px] text-crema-100/60 underline decoration-crema-100/30 hover:text-crema-50 transition"
+            >
+              Administración
+            </button>
+          </div>
+
+          {/* Buscador */}
+          <div className="relative mt-3">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-cafe-300" />
+            <input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar producto..."
+              className="w-full bg-crema-50/95 border border-cafe-600/30 rounded-xl pl-10 pr-4 py-2.5 text-cafe-800 placeholder-cafe-400 text-sm focus:outline-none focus:ring-2 focus:ring-crema-50/50 transition"
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Categorías */}
+      <div className="sticky top-[120px] z-20 bg-crema-50/95 backdrop-blur border-b border-beige-100">
+        <div className="max-w-md mx-auto px-4 py-2.5 flex gap-2 overflow-x-auto">
+          <button
+            onClick={() => setCategoriaActiva('todos')}
+            className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition active:scale-95 ${
+              categoriaActiva === 'todos'
+                ? 'bg-cafe-600 text-white'
+                : 'bg-beige-100 text-cafe-600'
+            }`}
+          >
+            Todos
+          </button>
+          {categorias.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setCategoriaActiva(c.id)}
+              className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition active:scale-95 ${
+                categoriaActiva === c.id
+                  ? 'bg-cafe-600 text-white'
+                  : 'bg-beige-100 text-cafe-600'
+              }`}
+            >
+              {c.nombre}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Lista de productos */}
+      <div className="max-w-md mx-auto px-4 py-5 pb-32">
+        {filtrados.length === 0 ? (
+          <Vacio icono={<Croissant size={40} />} mensaje="No hay productos disponibles" />
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {filtrados.map((p) => (
+              <div key={p.id} className="tarjeta overflow-hidden flex flex-col">
+                <div className="aspect-square bg-beige-100 overflow-hidden relative">
+                  {p.imagen_url ? (
+                    <img src={p.imagen_url} alt={p.nombre} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Croissant size={32} className="text-cafe-300" />
+                    </div>
+                  )}
+                  {p.categorias && (
+                    <span className="absolute top-2 left-2 badge bg-white/90 text-cafe-600 text-[10px] backdrop-blur">
+                      {p.categorias.nombre}
+                    </span>
+                  )}
+                </div>
+                <div className="p-3 flex flex-col flex-1">
+                  <h3 className="font-medium text-cafe-800 text-sm leading-tight line-clamp-2">{p.nombre}</h3>
+                  <div className="flex items-center justify-between mt-auto pt-2">
+                    <span className="font-serif text-lg text-cafe-700">{formatoMoneda(p.precio)}</span>
+                    <button
+                      onClick={() => agregarAlCarrito(p)}
+                      className="w-8 h-8 rounded-lg bg-cafe-600 text-white flex items-center justify-center active:scale-90 transition hover:bg-cafe-700"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Sección de información */}
+        <div className="mt-8 space-y-3">
+          <div className="tarjeta p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Clock size={18} className="text-cafe-600" />
+              <h3 className="font-serif text-base text-cafe-800">Horario</h3>
+            </div>
+            <p className="text-sm text-cafe-500">Lunes a Domingo · 6:00 AM - 9:00 PM</p>
+          </div>
+          <div className="tarjeta p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <MapPin size={18} className="text-cafe-600" />
+              <h3 className="font-serif text-base text-cafe-800">Ubicación</h3>
+            </div>
+            <p className="text-sm text-cafe-500">Jalisco, México</p>
+          </div>
+          <div className="tarjeta p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Phone size={18} className="text-cafe-600" />
+              <h3 className="font-serif text-base text-cafe-800">Contacto</h3>
+            </div>
+            <p className="text-sm text-cafe-500">33 1234 5678</p>
+          </div>
+        </div>
+
+        <div className="text-center pt-6 pb-2">
+          <p className="text-[11px] text-cafe-300 flex items-center justify-center gap-1">
+            <Wheat size={14} /> Hecho con amor en Panadería
+          </p>
+        </div>
+      </div>
+
+      {/* Barra flotante del carrito */}
+      {totalArticulos > 0 && (
+        <button
+          onClick={() => setCarritoAbierto(true)}
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-md w-[calc(100%-2rem)] bg-cafe-700 text-crema-50 rounded-2xl px-5 py-3.5 shadow-fuerte flex items-center justify-between active:scale-95 transition animate-slide-up"
+        >
+          <span className="flex items-center gap-2 font-medium text-sm">
+            <ShoppingBag size={20} />
+            {totalArticulos} artículo{totalArticulos !== 1 ? 's' : ''}
+          </span>
+          <span className="font-serif text-lg">{formatoMoneda(totalCarrito)}</span>
+        </button>
+      )}
+
+      {/* Modal del carrito */}
+      {carritoAbierto && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+          <div className="absolute inset-0 bg-cafe-900/40 backdrop-blur-sm animate-fade-in" onClick={() => setCarritoAbierto(false)} />
+          <div className="relative w-full max-w-md bg-crema-50 rounded-t-3xl sm:rounded-3xl shadow-fuerte max-h-[85vh] overflow-y-auto animate-slide-up">
+            <div className="sticky top-0 bg-crema-50/95 backdrop-blur px-5 py-4 border-b border-beige-100 flex items-center justify-between">
+              <h3 className="font-serif text-xl text-cafe-800 flex items-center gap-2">
+                <ShoppingBag size={20} /> Tu pedido
+              </h3>
+              <button
+                onClick={() => setCarritoAbierto(false)}
+                className="w-9 h-9 rounded-full bg-beige-100 text-cafe-600 flex items-center justify-center hover:bg-beige-200 transition active:scale-90"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="px-5 py-4">
+              {carrito.length === 0 ? (
+                <Vacio icono={<ShoppingBag size={36} />} mensaje="Tu carrito está vacío" />
+              ) : (
+                <>
+                  <div className="space-y-3 mb-4">
+                    {carrito.map((i) => (
+                      <div key={i.producto.id} className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg bg-beige-100 overflow-hidden flex-shrink-0">
+                          {i.producto.imagen_url && (
+                            <img src={i.producto.imagen_url} alt={i.producto.nombre} className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-cafe-700 truncate">{i.producto.nombre}</p>
+                          <p className="text-xs text-cafe-400">{formatoMoneda(i.producto.precio)} c/u</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-beige-100 rounded-lg px-1">
+                          <button onClick={() => cambiarCantidad(i.producto.id, -1)} className="w-7 h-7 flex items-center justify-center rounded active:scale-90 text-cafe-700">
+                            <Minus size={14} />
+                          </button>
+                          <span className="w-6 text-center text-sm font-medium text-cafe-800">{i.cantidad}</span>
+                          <button onClick={() => cambiarCantidad(i.producto.id, 1)} className="w-7 h-7 flex items-center justify-center rounded active:scale-90 text-cafe-700">
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                        <span className="w-20 text-right text-sm font-medium text-cafe-700">{formatoMoneda(i.producto.precio * i.cantidad)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="border-t border-beige-200 pt-3 mb-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-cafe-600 font-medium">Total</span>
+                      <span className="font-serif text-2xl text-cafe-800">{formatoMoneda(totalCarrito)}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setCarritoAbierto(false)}
+                    className="btn-primario w-full"
+                  >
+                    Seguir viendo productos
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
