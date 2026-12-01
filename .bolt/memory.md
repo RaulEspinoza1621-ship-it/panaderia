@@ -2,10 +2,9 @@
 
 ## Product intent & audience
 
-- **Panadería**: customer-facing bakery storefront app; admin panel exists but is hidden and private.
-- Main app entry is the customer storefront (`#/tienda` or root). Customers see only the store.
-- Customer features: catalog browsing, search, category filters, cart, order placement, order status lookup ("Mis pedidos"), bakery info (hours, location, contact).
-- Admin panel lives at `#/admin` (private URL, not linked anywhere in customer UI). Used by owner to receive/manage orders, products, inventory, customers, suppliers, reports.
+- **Panadería**: two connected apps sharing one Supabase database — a customer storefront and a private admin panel.
+- **Customer app** (public, root/`#/tienda`): catalog browsing, search, category filters, cart, order placement, order status lookup ("Mis pedidos"), bakery info.
+- **Admin app** (private `#/admin`): owner manages orders, sales, products, inventory, customers, suppliers, reports.
 - Target users: bakery customers (primary); bakery owner/manager (via private admin URL).
 
 ## Brand personality & voice
@@ -22,13 +21,17 @@
 - Order form: name, phone, optional notes; confirmation shows order number.
 - "Mis pedidos": lookup by phone; statuses "En preparación" / "Listo / Entregado".
 - Admin uses bottom navigation bar; reports include 7-day bar chart and top-5 progress bars.
+- Admin dashboard shows a prominent alert when customer orders are pending, with direct access.
 - Icons via lucide-react; shared UI components and toast notification context.
 - No admin buttons, links, or traces visible anywhere in the customer-facing app.
 
 ## Decisions, constraints & rationale
 
-- App is **customer-only by design**; admin panel kept hidden at `#/admin` so the public app has no admin presence.
-- Customer orders saved to Supabase and surface in admin Ventas as pending sales (name + phone).
+- Two separate apps sharing one database: customers order → orders appear in admin Pedidos → admin marks attended → sale registered + inventory auto-deducted.
+- Admin **Pedidos module**: lists incoming customer orders (name, phone, notes, item details); actions: view pending, mark attended (triggers sale + inventory deduction), view attended, delete orders.
+- Admin **Panel Principal**: enhanced with pending-orders alert banner and direct access link.
+- Other admin modules: Ventas, Productos, Inventario, Clientes, Proveedores, Reportes.
+- Customer orders saved to Supabase and surface in admin Pedidos; when attended, they become sales in Ventas with inventory updated.
 - Stack: Vite + React + Tailwind + lucide-react; `@/` path alias for imports.
 - App name "Panadería"; location "Jalisco, México".
 - All buttons/forms functional — no decorative/dead buttons.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Croissant, ShoppingCart, Boxes, Users, Truck, BarChart3,
-  TrendingUp, Package, AlertTriangle, ArrowRight, Wheat,
+  TrendingUp, Package, AlertTriangle, ArrowRight, Wheat, ClipboardList,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatoMoneda, esMismoDia } from '@/lib/formato';
@@ -17,6 +17,7 @@ export default function PanelPrincipal({ onIrA }: Props) {
   const [ventasHoy, setVentasHoy] = useState(0);
   const [totalProductos, setTotalProductos] = useState(0);
   const [bajoInventario, setBajoInventario] = useState<Producto[]>([]);
+  const [pedidosPendientes, setPedidosPendientes] = useState(0);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
@@ -29,6 +30,11 @@ export default function PanelPrincipal({ onIrA }: Props) {
     const { data: productos } = await supabase
       .from('productos')
       .select('id, nombre, cantidad, minimo, precio, imagen_url, categoria_id, created_at');
+    const { count: pendientes } = await supabase
+      .from('pedidos')
+      .select('*', { count: 'exact', head: true })
+      .eq('estado', 'pendiente');
+    setPedidosPendientes(pendientes ?? 0);
 
     const ventasDeHoy = (ventas as Venta[] | null)?.filter((v) => esMismoDia(v.created_at)) ?? [];
     setVentasHoy(ventasDeHoy.reduce((s, v) => s + Number(v.total), 0));
@@ -42,7 +48,8 @@ export default function PanelPrincipal({ onIrA }: Props) {
   if (cargando) return <Cargando mensaje="Cargando resumen..." />;
 
   const accesos: { modulo: Modulo; etiqueta: string; icono: React.ReactNode; color: string }[] = [
-    { modulo: 'productos', etiqueta: 'Productos', icono: <Croissant size={22} />, color: 'bg-cafe-100 text-cafe-700' },
+    { modulo: 'pedidos', etiqueta: 'Pedidos', icono: <ClipboardList size={22} />, color: 'bg-cafe-100 text-cafe-700' },
+    { modulo: 'productos', etiqueta: 'Productos', icono: <Croissant size={22} />, color: 'bg-beige-200 text-cafe-700' },
     { modulo: 'ventas', etiqueta: 'Registrar Venta', icono: <ShoppingCart size={22} />, color: 'bg-beige-200 text-cafe-700' },
     { modulo: 'inventario', etiqueta: 'Inventario', icono: <Boxes size={22} />, color: 'bg-cafe-100 text-cafe-700' },
     { modulo: 'clientes', etiqueta: 'Clientes', icono: <Users size={22} />, color: 'bg-beige-200 text-cafe-700' },
@@ -101,6 +108,29 @@ export default function PanelPrincipal({ onIrA }: Props) {
           <p className="text-xs text-cafe-500">Existencias bajas</p>
         </button>
       </div>
+
+      {/* Pedidos pendientes de clientes */}
+      {pedidosPendientes > 0 && (
+        <button
+          onClick={() => onIrA('pedidos')}
+          className="tarjeta p-4 w-full bg-amber-50 border-amber-200 text-left active:scale-95 transition-transform"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                <ClipboardList size={20} className="text-amber-600" />
+              </div>
+              <div>
+                <p className="font-medium text-amber-800">Pedidos de clientes</p>
+                <p className="text-xs text-amber-600">
+                  {pedidosPendientes} pendiente{pedidosPendientes !== 1 ? 's' : ''} de atender
+                </p>
+              </div>
+            </div>
+            <ArrowRight size={18} className="text-amber-600" />
+          </div>
+        </button>
+      )}
 
       {/* Productos con pocas existencias */}
       {bajoInventario.length > 0 && (
