@@ -27,15 +27,10 @@ function App() {
     window.location.hash = '#/tienda';
   }
 
-  function irAAdmin() {
-    window.location.hash = '';
-    setModulo('panel');
-  }
-
   if (esTiendaPublica) {
     return (
       <ToastProvider>
-        <TiendaPublica onVolverAdmin={irAAdmin} />
+        <TiendaPublica />
       </ToastProvider>
     );
   }
