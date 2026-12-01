@@ -10,24 +10,25 @@ import Proveedores from '@/modulos/Proveedores';
 import Reportes from '@/modulos/Reportes';
 import TiendaPublica from '@/modulos/TiendaPublica';
 
+type Vista = 'clientes' | 'admin' | null;
+
 function App() {
   const [modulo, setModulo] = useState<Modulo>('panel');
-  const [esTiendaPublica, setEsTiendaPublica] = useState(false);
+  const [vista, setVista] = useState<Vista>(null);
 
   useEffect(() => {
     const revisarHash = () => {
-      setEsTiendaPublica(window.location.hash === '#/tienda');
+      const hash = window.location.hash;
+      if (hash === '#/admin') setVista('admin');
+      else setVista('clientes');
     };
     revisarHash();
     window.addEventListener('hashchange', revisarHash);
     return () => window.removeEventListener('hashchange', revisarHash);
   }, []);
 
-  function irATienda() {
-    window.location.hash = '#/tienda';
-  }
-
-  if (esTiendaPublica) {
+  // Vista de clientes: la app completa para el público (predeterminada)
+  if (vista === 'clientes') {
     return (
       <ToastProvider>
         <TiendaPublica />
@@ -35,30 +36,28 @@ function App() {
     );
   }
 
-  return (
-    <ToastProvider>
-      <div className="min-h-screen bg-crema-50">
-        <div className="max-w-md mx-auto min-h-screen px-4 pt-4 pb-28">
-          {modulo === 'panel' && <PanelPrincipal onIrA={setModulo} />}
-          {modulo === 'productos' && <Productos />}
-          {modulo === 'ventas' && <Ventas />}
-          {modulo === 'inventario' && <Inventario />}
-          {modulo === 'clientes' && <Clientes />}
-          {modulo === 'proveedores' && <Proveedores />}
-          {modulo === 'reportes' && <Reportes />}
-          {modulo === 'panel' && (
-            <button
-              onClick={irATienda}
-              className="w-full mt-6 text-center text-sm text-cafe-400 hover:text-cafe-600 transition py-3"
-            >
-              Ver tienda pública (catálogo para clientes) →
-            </button>
-          )}
+  // Vista de administración: solo accesible en #/admin (dirección privada)
+  if (vista === 'admin') {
+    return (
+      <ToastProvider>
+        <div className="min-h-screen bg-crema-50">
+          <div className="max-w-md mx-auto min-h-screen px-4 pt-4 pb-28">
+            {modulo === 'panel' && <PanelPrincipal onIrA={setModulo} />}
+            {modulo === 'productos' && <Productos />}
+            {modulo === 'ventas' && <Ventas />}
+            {modulo === 'inventario' && <Inventario />}
+            {modulo === 'clientes' && <Clientes />}
+            {modulo === 'proveedores' && <Proveedores />}
+            {modulo === 'reportes' && <Reportes />}
+          </div>
+          <BarraNavegacion modulo={modulo} onCambiar={setModulo} />
         </div>
-        <BarraNavegacion modulo={modulo} onCambiar={setModulo} />
-      </div>
-    </ToastProvider>
-  );
+      </ToastProvider>
+    );
+  }
+
+  // Mientras se detecta la vista
+  return null;
 }
 
 export default App;
