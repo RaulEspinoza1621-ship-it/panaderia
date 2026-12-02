@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, Search, Croissant, Package } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Croissant, Package, Tags } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatoMoneda } from '@/lib/formato';
 import type { Categoria, ProductoConCategoria } from '@/lib/tipos';
@@ -15,6 +15,7 @@ export default function Productos() {
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalCategorias, setModalCategorias] = useState(false);
   const [productoEditar, setProductoEditar] = useState<ProductoConCategoria | null>(null);
   const [eliminando, setEliminando] = useState(false);
 
@@ -78,9 +79,14 @@ export default function Productos() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center justify-between">
         <h1 className="font-serif text-2xl text-cafe-800">Productos</h1>
-        <button onClick={abrirNuevo} className="btn-primario !py-2.5 !px-3 text-sm">
-          <Plus size={18} /> Nuevo
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setModalCategorias(true)} className="btn-secundario !py-2.5 !px-3 text-sm">
+            <Tags size={18} />
+          </button>
+          <button onClick={abrirNuevo} className="btn-primario !py-2.5 !px-3 text-sm">
+            <Plus size={18} /> Nuevo
+          </button>
+        </div>
       </div>
 
       <div className="relative">
@@ -152,7 +158,92 @@ export default function Productos() {
           cargar();
         }}
       />
+
+      <ModalCategorias
+        abierto={modalCategorias}
+        onCerrar={() => setModalCategorias(false)}
+        categorias={categorias}
+        onCambio={cargarCategorias}
+      />
     </div>
+  );
+}
+
+function ModalCategorias({
+  abierto,
+  onCerrar,
+  categorias,
+  onCambio,
+}: {
+  abierto: boolean;
+  onCerrar: () => void;
+  categorias: Categoria[];
+  onCambio: () => void;
+}) {
+  const { mostrar } = useToastContext();
+  const [nueva, setNueva] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  async function agregar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nueva.trim()) {
+      mostrar('Escribe el nombre de la categoría', 'error');
+      return;
+    }
+    setGuardando(true);
+    const { error: err } = await supabase.from('categorias').insert({ nombre: nueva.trim() });
+    setGuardando(false);
+    if (err) {
+      mostrar('Error al crear la categoría', 'error');
+      return;
+    }
+    mostrar('Categoría creada', 'exito');
+    setNueva('');
+    onCambio();
+  }
+
+  async function eliminar(c: Categoria) {
+    if (!confirm(`¿Eliminar la categoría "${c.nombre}"? Los productos quedarán sin categoría.`)) return;
+    const { error: err } = await supabase.from('categorias').delete().eq('id', c.id);
+    if (err) {
+      mostrar('Error al eliminar la categoría', 'error');
+      return;
+    }
+    mostrar('Categoría eliminada', 'exito');
+    onCambio();
+  }
+
+  return (
+    <Modal abierto={abierto} onCerrar={onCerrar} titulo="Categorías del catálogo">
+      <form onSubmit={agregar} className="flex gap-2 mb-4">
+        <input
+          value={nueva}
+          onChange={(e) => setNueva(e.target.value)}
+          className="input flex-1"
+          placeholder="Nueva categoría, ej. Panes"
+        />
+        <button type="submit" disabled={guardando} className="btn-primario !px-4">
+          <Plus size={18} />
+        </button>
+      </form>
+      {categorias.length === 0 ? (
+        <p className="text-sm text-cafe-400 text-center py-6">No hay categorías aún</p>
+      ) : (
+        <div className="space-y-2">
+          {categorias.map((c) => (
+            <div key={c.id} className="flex items-center justify-between bg-white rounded-xl border border-beige-100 px-4 py-3">
+              <span className="text-sm font-medium text-cafe-700">{c.nombre}</span>
+              <button
+                onClick={() => eliminar(c)}
+                className="w-8 h-8 rounded-lg text-red-500 flex items-center justify-center hover:bg-red-50 active:scale-90 transition"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Modal>
   );
 }
 
