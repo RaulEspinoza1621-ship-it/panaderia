@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { ToastProvider } from '@/components/ToastProvider';
 import { ProveedorAdmin } from '@/admin/Autenticacion';
 import DisenoAdmin from '@/admin/DisenoAdmin';
@@ -33,7 +34,7 @@ function PanelAdmin() {
   );
 }
 
-export default function AdminMain() {
+function AdminMain() {
   return (
     <ToastProvider>
       <ProveedorAdmin>
@@ -42,3 +43,9 @@ export default function AdminMain() {
     </ToastProvider>
   );
 }
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <AdminMain />
+  </StrictMode>
+);
