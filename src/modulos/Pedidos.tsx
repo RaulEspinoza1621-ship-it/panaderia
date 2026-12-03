@@ -54,6 +54,31 @@ export default function Pedidos() {
     cargar();
   }, [cargar]);
 
+  // Tiempo real: recargar cuando llega o cambia un pedido
+  useEffect(() => {
+    const canal = supabase
+      .channel('pedidos-tiempo-real')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pedidos' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            mostrar('Nuevo pedido recibido', 'exito');
+          }
+          cargar();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pedido_detalles' },
+        () => cargar()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(canal);
+    };
+  }, [cargar, mostrar]);
+
   async function atender(p: Pedido) {
     if (!confirm(`¿Marcar como atendido el pedido de "${p.nombre_cliente}"? Se registrará como venta y se descontará del inventario.`)) return;
     setProcesando(p.id);
